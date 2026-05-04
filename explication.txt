@@ -1,0 +1,135 @@
+============================================================
+PROJET : Coloration des grands graphes reels
+Explication des questions et du code
+============================================================
+
+------------------------------------------------------------
+QUESTION 1 : Lire un graphe depuis un fichier
+------------------------------------------------------------
+
+Le but est de charger un graphe en memoire depuis un fichier texte.
+
+On supporte deux formats :
+
+  Format DIMACS :
+    - Lignes commencant par 'c' = commentaires (ignorees)
+    - Ligne 'p edge n m' = nombre de sommets n et d'aretes m
+    - Lignes 'e u v' = une arete entre u et v (sommets numerotes a partir de 1)
+
+  Format SNAP / KONECT :
+    - Lignes commencant par '#' ou '%' = commentaires (ignorees)
+    - Chaque ligne 'u v' = une arete entre u et v
+    - Les IDs peuvent etre arbitrairement grands (ex: 123456789)
+      donc on les remet a zero en les remappant de 0 a n-1
+
+Structure choisie : liste d'adjacence (vector<int> adj[])
+  - Une matrice adj[n][n] est impossible pour de grands graphes
+    (ex: 100000 sommets = 100000 x 100000 x 4 octets = 40 Go)
+  - La liste d'adjacence ne stocke que les aretes qui existent
+
+
+------------------------------------------------------------
+QUESTION 2 : Calculer et stocker les valeurs ni
+------------------------------------------------------------
+
+On execute l'algorithme DSATUR sur le graphe.
+
+DSATUR colorie les sommets un par un. A chaque etape :
+  1. On choisit le sommet non colorie avec la plus grande saturation
+     (= nombre de couleurs differentes chez ses voisins deja colories)
+  2. En cas d'egalite de saturation, on prend le plus grand degre
+  3. En cas d'egalite encore, on prend le plus petit indice
+  4. On lui attribue la plus petite couleur disponible
+
+Les valeurs ni :
+  ni[c] = numero du tour ou la couleur c est utilisee pour la 1ere fois
+  On a toujours n1 = 1 et n2 = 2 pour tout graphe non vide.
+
+
+------------------------------------------------------------
+QUESTION 3 : Calculer le ratio rho
+------------------------------------------------------------
+
+Apres avoir execute DSATUR et obtenu k couleurs et les valeurs ni :
+
+  rho = nk / n
+
+  avec :
+    nk = ni[k] = tour ou la derniere couleur k est apparue
+    n  = nombre total de sommets
+
+Interpretation : rho indique a quel pourcentage du coloriage
+DSATUR a eu besoin de sa derniere couleur.
+  - rho proche de 0 : la derniere couleur arrive tres tot
+  - rho = 1 : la derniere couleur est utilisee au tout dernier tour
+
+
+------------------------------------------------------------
+QUESTION 4 : Comparer les ratios pour differentes categories
+------------------------------------------------------------
+
+On execute DSATUR sur :
+  - Un graphe DIMACS (graphes "difficiles", souvent issus de problemes reels)
+  - Un graphe SNAP ou KONECT (grands reseaux reels : social, biologie, web...)
+
+Et on compare les rho obtenus.
+
+Observations typiques :
+  - Les graphes DIMACS sont denses et difficiles a colorier
+    -> rho souvent eleve (DSATUR a besoin de beaucoup de couleurs tot)
+  - Les graphes SNAP sont grands mais souvent creux (peu d'aretes par sommet)
+    -> comportement de rho tres different selon le type de reseau
+
+
+------------------------------------------------------------
+QUESTION 5(a) : Algorithme glouton et comparaison
+------------------------------------------------------------
+
+On implemente deux variantes de l'algorithme glouton :
+
+  Glouton ordre naturel :
+    - On colorie les sommets dans l'ordre 0, 1, 2, ..., n-1
+    - Pour chaque sommet, on prend la plus petite couleur disponible
+    - Simple et rapide mais donne souvent plus de couleurs que DSATUR
+
+  Glouton ordre par degres decroissants :
+    - On trie d'abord les sommets par degre decroissant
+    - On colorie dans cet ordre avec la plus petite couleur disponible
+    - Meilleure heuristique : colorier les sommets les plus connectes
+      en premier reduit le nombre de couleurs necessaires
+
+Comparaison avec DSATUR :
+  - DSATUR est en general le meilleur des trois (moins de couleurs)
+  - Glouton degres decroissants est souvent proche de DSATUR
+  - Glouton naturel est le moins bon mais le plus rapide
+  - Sur les grands graphes, les gloutons sont beaucoup plus rapides
+    car ils n'ont pas besoin de calculer la saturation
+
+
+------------------------------------------------------------
+POURQUOI LE CODE ORIGINAL NE MARCHAIT PAS
+------------------------------------------------------------
+
+Le code original utilisait :
+
+  const int NMAX = 100000000;
+  int adj[NMAX][NMAX];
+
+Cela represente 100 000 000 x 100 000 000 x 4 octets = 40 000 teraoctets.
+Aucun ordinateur ne peut allouer ca. Le programme crashait immediatement.
+
+Solution : utiliser des listes d'adjacence (vector<int> adj[])
+qui n'allouent que la memoire reellement necessaire.
+
+
+------------------------------------------------------------
+COMPILATION ET EXECUTION
+------------------------------------------------------------
+
+  clang++ -o question1 question1.cpp
+  ./question1
+
+  clang++ -o question5 question5.cpp
+  ./question5
+
+============================================================
